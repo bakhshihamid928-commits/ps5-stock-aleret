@@ -1,44 +1,62 @@
-
 import os
-import urllib.parse
-import urllib.request
+import re
+import requests
+import sys
+import unicodedata
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
-PRODUCT_URL = "https://www.playstation.com/fr-fr/ps5/digital-edition-825-gb/product/PSD001-PSDE01916_79-PS5DIGITALKKBAEE/"
+URL = "https://www.playstation.com/fr-fr/ps5/digital-edition-825-gb/product/PSD001-PSDE01916_79-PS5DIGITALKKBAEE/"
 
-req = urllib.request.Request(
-    PRODUCT_URL,
-    headers={"User-Agent": "Mozilla/5.0"}
-)
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
+}
 
-with urllib.request.urlopen(req, timeout=30) as response:
-    page = response.read().decode("utf-8", errors="ignore")
+try:
+    response = requests.get(URL, headers=headers, timeout=30)
+    response.raise_for_status()
+    page = response.text
 
-if "Actuellement en rupture de stock" in page or "Non disponible à l'achat" in page:
-    print("PS5 is currently out of stock.")
-    raise SystemExit(0)
+    text = re.sub(r"<[^>]+>", " ", page)
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"\s+", " ", text).lower()
 
-if "PlayStation" not in page or "PS5" not in page:
-    raise RuntimeError("Could not verify the product page.")
+    unavailable = [
+        "actuellement en rupture de stock",
+        "non disponible a l'achat",
+        "indisponible",
+        "rupture de stock"
+    ]
 
-message = (
-    "⚠️ Possible PS5 STOCK UPDATE!\n"
-    "Check the official PlayStation France page now:\n"
-    + PRODUCT_URL
-)
+    available = [
+        "ajouter au panier",
+        "acheter maintenant"
+    ]
 
-api_url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+    if any(word in text for word in unavailable):
+        print("PS5 is out of stock.")
+        sys.exit(0)
 
-data = urllib.parse.urlencode({
-    "chat_id": CHAT_ID,
-    "text": message
-}).encode()
+    if not any(word in text for word in available):
+        print("Stock not confirmed. No alert sent.")
+        sys.exit(0)
 
-request = urllib.request.Request(api_url, data=data)
+    message = (
+        "🎮 PS5 SLIM DIGITAL : STOCK POTENTIELLEMENT DISPONIBLE !\n\n"
+        "Vérifie immédiatement le site officiel :\n"
+        + URL
+    )
 
-with urllib.request.urlopen(request, timeout=20) as response:
-    print(response.read().decode())
+    requests.post(
+        f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+        data={"chat_id": CHAT_ID, "text": message},
+        timeout=20
+    ).raise_for_status()
 
-print("Stock check completed.")
+    print("Telegram alert sent.")
+
+except Exception as error:
+    print("Error:", error)
+    raise

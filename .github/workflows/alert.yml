@@ -3,10 +3,13 @@ name: PS5 France Stock Alert
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
 
 jobs:
   telegram-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Get repository
@@ -17,8 +20,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Send Telegram test
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Check PS5 stock
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python ps55_alert.py
+        

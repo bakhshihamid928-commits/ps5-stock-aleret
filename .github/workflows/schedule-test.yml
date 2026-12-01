@@ -1,1 +1,13 @@
+name: GitHub Schedule Test
 
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm automatic schedule
+        run: echo "GitHub schedule is working!"

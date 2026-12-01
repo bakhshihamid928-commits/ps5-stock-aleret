@@ -1,33 +1,40 @@
+
 import os
 import re
-import requests
 import sys
 import unicodedata
+import requests
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
 URL = "https://www.playstation.com/fr-fr/ps5/digital-edition-825-gb/product/PSD001-PSDE01916_79-PS5DIGITALKKBAEE/"
 
-headers = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
+HEADERS = {
+    "User-Agent": "Mozilla/5.0"
 }
 
 try:
-    response = requests.get(URL, headers=headers, timeout=30)
+    response = requests.get(
+        URL,
+        headers=HEADERS,
+        timeout=30
+    )
     response.raise_for_status()
+
     page = response.text
 
     text = re.sub(r"<[^>]+>", " ", page)
     text = unicodedata.normalize("NFKD", text)
-    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = "".join(
+        c for c in text
+        if not unicodedata.combining(c)
+    )
     text = re.sub(r"\s+", " ", text).lower()
 
     unavailable = [
         "actuellement en rupture de stock",
-        "non disponible a l'achat",
-        "indisponible",
-        "rupture de stock"
+        "non disponible a l'achat"
     ]
 
     available = [
@@ -44,16 +51,21 @@ try:
         sys.exit(0)
 
     message = (
-        "🎮 PS5 SLIM DIGITAL : STOCK POTENTIELLEMENT DISPONIBLE !\n\n"
+        "🎮 PS5 SLIM DIGITAL : STOCK POTENTIEL !\n\n"
         "Vérifie immédiatement le site officiel :\n"
         + URL
     )
 
-    requests.post(
+    result = requests.post(
         f"https://api.telegram.org/bot{TOKEN}/sendMessage",
-        data={"chat_id": CHAT_ID, "text": message},
+        data={
+            "chat_id": CHAT_ID,
+            "text": message
+        },
         timeout=20
-    ).raise_for_status()
+    )
+
+    result.raise_for_status()
 
     print("Telegram alert sent.")
 

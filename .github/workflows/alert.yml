@@ -1,5 +1,5 @@
 
-name: PS5 France Stock Alert
+name: PS5 France Stock Alert V2
 
 on:
   workflow_dispatch:
